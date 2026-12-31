@@ -53,7 +53,8 @@ void UYH_AttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallbac
 		const float DamageDone = GetIncomingDamage();
 		SetIncomingDamage(0.f);
 
-		if (DamageDone <= 0.f)
+		// The dead take no more damage, so a late hit can't restart HitReact over the death.
+		if (DamageDone <= 0.f || bDeathStarted)
 		{
 			return;
 		}
@@ -70,7 +71,8 @@ void UYH_AttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallbac
 		const float HealingDone = GetIncomingHealing();
 		SetIncomingHealing(0.f);
 
-		if (HealingDone <= 0.f)
+		// Healing that is still ticking must not refill the health of someone already dead.
+		if (HealingDone <= 0.f || bDeathStarted)
 		{
 			return;
 		}
@@ -104,6 +106,18 @@ void UYH_AttributeSet::HandleDamageTaken(float DamageAmount, AGASO_CharacterBase
 	if (!bDeathStarted)
 	{
 		bDeathStarted = true;
+
+		// The dash blocks every YH.Combat ability while it is active, Death included. Damage over
+		// time can kill the player mid-dash, and the Death event is only sent once, so end whatever
+		// is running first.
+		if (OwnerCharacter->IsPlayerControlled())
+		{
+			if (UAbilitySystemComponent* ASC = OwnerCharacter->GetAbilitySystemComponent())
+			{
+				ASC->CancelAllAbilities();
+			}
+		}
+
 		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(
 			OwnerCharacter,
 			FGameplayTag::RequestGameplayTag(FName("YH.Combat.Event.Death")),

@@ -14,6 +14,10 @@
 #include "Engine/World.h"
 #include "AIController.h"
 #include "BrainComponent.h"
+#include "EngineUtils.h"
+#include "Camera/PlayerCameraManager.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
 
 UYH_GA_Death::UYH_GA_Death()
 {
@@ -42,7 +46,10 @@ void UYH_GA_Death::ActivateAbility(
 {
 	Super::ActivateAbility(Handle, ActorInfo,  ActivationInfo, TriggerEventData);
 
-	if (!DeathMontage)
+	const bool bIsPlayer = IsPlayerAvatar();
+
+	// The player carries on without a montage, so a missing one can't leave them stuck at 0 health.
+	if (!DeathMontage && !bIsPlayer)
 	{
 		EndAbility(GetCurrentAbilitySpecHandle(), ActorInfo, GetCurrentActivationInfo(), true, true);
 		return;
@@ -83,19 +90,33 @@ void UYH_GA_Death::ActivateAbility(
 
 	}
 
-	PlayMontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(
-		this,
-		NAME_None,
-		DeathMontage);
-	
-	if (PlayMontageTask)
+	if (bIsPlayer)
 	{
-		PlayMontageTask->ReadyForActivation();
+		BeginPlayerDefeat();
 	}
 
-	// The player shares this ability but must stay in the world until there is a defeat/retry flow.
-	if (IsPlayerAvatar())
+	if (DeathMontage)
 	{
+		PlayMontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(
+			this,
+			NAME_None,
+			DeathMontage);
+
+		if (PlayMontageTask)
+		{
+			PlayMontageTask->ReadyForActivation();
+		}
+	}
+
+	if (bIsPlayer)
+	{
+		const float MontageLength = DeathMontage ? DeathMontage->GetPlayLength() : 0.f;
+		WaitDelayTask = UAbilityTask_WaitDelay::WaitDelay(this, MontageLength + DefeatHoldTime);
+		if (WaitDelayTask)
+		{
+			WaitDelayTask->OnFinish.AddDynamic(this, &UYH_GA_Death::OnDefeatHoldFinished);
+			WaitDelayTask->ReadyForActivation();
+		}
 		return;
 	}
 
@@ -136,6 +157,75 @@ void UYH_GA_Death::OnBodyLingerFinished()
 	WaitDelayTask = UAbilityTask_WaitDelay::WaitDelay(this, 10.f);
 	EndAbility(GetCurrentAbilitySpecHandle(), GetCurrentActorInfo(), GetCurrentActivationInfo(), false, true);
 	
+}
+
+void UYH_GA_Death::BeginPlayerDefeat()
+{
+	APawn* Pawn = Cast<APawn>(GetAvatarActorFromActorInfo());
+	if (!Pawn)
+	{
+		return;
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("PlayerDefeat: %s defeated"), *Pawn->GetName());
+
+	if (APlayerController* PC = Cast<APlayerController>(Pawn->GetController()))
+	{
+		Pawn->DisableInput(PC);
+	}
+
+	// Catches anything input doesn't cover, such as a combo step already queued for the next frame.
+	// Never unblocked: the level reload creates a fresh player.
+	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponentFromActorInfo())
+	{
+		FGameplayTagContainer BlockedTags;
+		BlockedTags.AddTag(FGameplayTag::RequestGameplayTag(FName("YH.Combat")));
+		BlockedTags.AddTag(FGameplayTag::RequestGameplayTag(FName("YH.Movement")));
+		ASC->BlockAbilitiesWithTags(BlockedTags);
+	}
+
+	// Stop the enemies so they don't keep swinging at the body.
+	for (TActorIterator<AAIController> It(Pawn->GetWorld()); It; ++It)
+	{
+		if (UBrainComponent* Brain = It->GetBrainComponent())
+		{
+			Brain->StopLogic(TEXT("Player defeated"));
+		}
+		It->StopMovement();
+	}
+}
+
+void UYH_GA_Death::OnDefeatHoldFinished()
+{
+	const APawn* Pawn = Cast<APawn>(GetAvatarActorFromActorInfo());
+	const APlayerController* PC = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
+	if (PC && PC->PlayerCameraManager)
+	{
+		// Holds on black when finished, until the reload replaces the camera.
+		PC->PlayerCameraManager->StartCameraFade(0.f, 1.f, DefeatFadeTime, FLinearColor::Black, false, true);
+	}
+
+	WaitDelayTask = UAbilityTask_WaitDelay::WaitDelay(this, DefeatFadeTime);
+	if (WaitDelayTask)
+	{
+		WaitDelayTask->OnFinish.AddDynamic(this, &UYH_GA_Death::OnDefeatFadeFinished);
+		WaitDelayTask->ReadyForActivation();
+	}
+}
+
+void UYH_GA_Death::OnDefeatFadeFinished()
+{
+	const AActor* Avatar = GetAvatarActorFromActorInfo();
+	const UWorld* World = Avatar ? Avatar->GetWorld() : nullptr;
+	if (!World)
+	{
+		return;
+	}
+
+	// Full asset path, without the prefix that Play In Editor adds to the map name.
+	const FString LevelPath = UWorld::RemovePIEPrefix(World->GetOutermost()->GetName());
+	UE_LOG(LogTemp, Log, TEXT("PlayerDefeat: restarting %s"), *LevelPath);
+	UGameplayStatics::OpenLevel(World, FName(*LevelPath));
 }
 
 bool UYH_GA_Death::IsPlayerAvatar() const
