@@ -12,7 +12,17 @@
 #include "Engine/World.h"
 #include "Engine/Engine.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
 #include "Combat/YH_PlayerAttributeSet.h"
+
+// Type "KH.EnemyAttackDebug 1" in the console to see every enemy swing's result on screen.
+// The same line always goes to the Output Log (filter on "EnemySwing").
+static TAutoConsoleVariable<int32> CVarEnemyAttackDebug(
+	TEXT("KH.EnemyAttackDebug"),
+	0,
+	TEXT("1 = draw each enemy swing and show MISSED, DODGED or HIT on screen."),
+	ECVF_Cheat);
 
 UYH_GA_EnemyAttack::UYH_GA_EnemyAttack()
 {
@@ -120,6 +130,10 @@ void UYH_GA_EnemyAttack::PerformHitTrace(const FGameplayAbilityActorInfo* ActorI
 	UAbilitySystemComponent* SourceASC = ActorInfo->AbilitySystemComponent.Get();
 	if (!SourceASC) return;
 
+	// Debug result for this swing. Stays a miss unless the trace finds a target below.
+	FString SwingResult;
+	FColor SwingColor = FColor::Silver;
+
 	for (const FHitResult& Hit : HitResults)
 	{
 		AActor* HitActor = Hit.GetActor();
@@ -134,9 +148,12 @@ void UYH_GA_EnemyAttack::PerformHitTrace(const FGameplayAbilityActorInfo* ActorI
 		if (TargetASC->HasMatchingGameplayTag(
 			FGameplayTag::RequestGameplayTag(FName("YH.Combat.Movement.Dash"))))
 		{
-			UE_LOG(LogTemp, Log, TEXT("Enemy attack dodged by %s"), *HitActor->GetName());
+			SwingResult = FString::Printf(TEXT("DODGED: %s was in reach and dashing"), *HitActor->GetName());
+			SwingColor = FColor::Cyan;
 			break;
 		}
+
+		const float HealthBefore = TargetASC->GetNumericAttribute(UYH_AttributeSet::GetHealthAttribute());
 
 		if (DamageEffectClass)
 		{
@@ -158,9 +175,40 @@ void UYH_GA_EnemyAttack::PerformHitTrace(const FGameplayAbilityActorInfo* ActorI
 			}
 		}
 
+		const float HealthAfter = TargetASC->GetNumericAttribute(UYH_AttributeSet::GetHealthAttribute());
+		SwingResult = FString::Printf(TEXT("HIT: %s had no dash tag, health %.0f -> %.0f"),
+			*HitActor->GetName(), HealthBefore, HealthAfter);
+		SwingColor = FColor::Red;
+
 		// Only damage the first valid target hit per swing.
 		break;
 	}
+
+	if (SwingResult.IsEmpty())
+	{
+		const APlayerController* PC = World->GetFirstPlayerController();
+		const APawn* PlayerPawn = PC ? PC->GetPawn() : nullptr;
+		const float Distance = PlayerPawn
+			? static_cast<float>(FVector::Dist(TraceStart, PlayerPawn->GetActorLocation()))
+			: -1.0f;
+		SwingResult = FString::Printf(TEXT("MISSED: nobody in front within reach, player is %.0f away, reach is %.0f plus body width"),
+			Distance, CurrentAttackData.TraceRange + CurrentAttackData.TraceRadius);
+	}
+
+	UE_LOG(LogTemp, Display, TEXT("EnemySwing %s"), *SwingResult);
+
+#if !UE_BUILD_SHIPPING
+	if (CVarEnemyAttackDebug.GetValueOnGameThread() > 0)
+	{
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(INDEX_NONE, 4.0f, SwingColor, SwingResult, true, FVector2D(1.5f, 1.5f));
+		}
+		DrawDebugSphere(World, TraceStart, CurrentAttackData.TraceRadius, 12, SwingColor, false, 1.5f);
+		DrawDebugSphere(World, TraceEnd, CurrentAttackData.TraceRadius, 12, SwingColor, false, 1.5f);
+		DrawDebugLine(World, TraceStart, TraceEnd, SwingColor, false, 1.5f);
+	}
+#endif
 }
 
 void UYH_GA_EnemyAttack::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
