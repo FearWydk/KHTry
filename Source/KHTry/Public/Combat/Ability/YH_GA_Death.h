@@ -19,8 +19,8 @@ class UAbilityTask_WaitDelay;
  * Flow:
  * 1. Activated once AttributeSet detects Health less than or equal to 0.
  * 2. Plays death montage.
- * 3. Plays fading/actor destruction.
- * 4. Ends ability — actor should be fully destoryed by end.
+ * 3. Enemies: waits for the montage length plus BodyLingerTime.
+ * 4. Ends ability, which destroys the enemy. The player is never destroyed here.
  */
 UCLASS()
 class KHTRY_API UYH_GA_Death : public UGASO_AbilityBase
@@ -56,6 +56,15 @@ public:
 
 	UPROPERTY(EditDefaultsOnly) UAnimMontage* DeathMontage;
 
+	// Seconds an enemy's body stays after the death animation has played, before it is destroyed.
+	UPROPERTY(EditDefaultsOnly, Category = "Death", meta = (ClampMin = "0.0"))
+	float BodyLingerTime = 3.0f;
+
 	UFUNCTION()
-	void OnMontageEnd();
+	void OnBodyLingerFinished();
+
+protected:
+
+	// True when this ability belongs to the player, who is never destroyed here.
+	bool IsPlayerAvatar() const;
 };
