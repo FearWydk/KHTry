@@ -40,4 +40,12 @@ protected:
 
 public:
 	AYH_EnemyAIController();
+
+	// Off: this enemy never targets other enemies, and its attacks pass through them.
+	// On: it can target and hurt them, for fights between enemies out in the world.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "AI")
+	bool bFightsOtherEnemies = false;
+
+	// False only for another enemy while bFightsOtherEnemies is off.
+	bool CanFight(const AActor* Other) const;
 };

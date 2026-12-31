@@ -59,9 +59,23 @@ void AYH_EnemyAIController::OnPossess(APawn* InPawn)
 	
 }
 
+bool AYH_EnemyAIController::CanFight(const AActor* Other) const
+{
+	if (bFightsOtherEnemies)
+	{
+		return true;
+	}
+
+	const APawn* OtherPawn = Cast<APawn>(Other);
+	return !OtherPawn || !Cast<AYH_EnemyAIController>(OtherPawn->GetController());
+}
+
 void AYH_EnemyAIController::OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 {
 	UE_LOG(LogTemp, Warning, TEXT("Perception: %s sensed = %d"), *GetNameSafe(Actor),Stimulus.WasSuccessfullySensed());
+
+	// Also skips the "lost sight" case, so losing another enemy can't clear the player as the target.
+	if (!CanFight(Actor)) return;
 
 	UBlackboardComponent* BB = GetBlackboardComponent();
 	if (!BB)return;
