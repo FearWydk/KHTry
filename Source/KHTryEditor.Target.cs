@@ -8,7 +8,7 @@ public class KHTryEditorTarget : TargetRules
 	public KHTryEditorTarget(TargetInfo Target) : base(Target)
 	{
 		Type = TargetType.Editor;
-        DefaultBuildSettings = BuildSettingsVersion.V7;
+        DefaultBuildSettings = BuildSettingsVersion.V8;
         IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_8;
 
         ExtraModuleNames.AddRange( new string[] { "KHTry" } );
