@@ -88,12 +88,23 @@ void UYH_GA_Death::ActivateAbility(
 	
 	if (PlayMontageTask)
 	{
-		PlayMontageTask->OnCompleted.AddDynamic(this, &UYH_GA_Death::OnMontageEnd);
-		PlayMontageTask->OnInterrupted.AddDynamic(this, &UYH_GA_Death::OnMontageEnd);
-		PlayMontageTask->OnCancelled.AddDynamic(this, &UYH_GA_Death::OnMontageEnd);
 		PlayMontageTask->ReadyForActivation();
 	}
 
+	// The player shares this ability but must stay in the world until there is a defeat/retry flow.
+	if (IsPlayerAvatar())
+	{
+		return;
+	}
+
+	// Timed from the start of the death, not from the montage's end: AM_Death can hold its last
+	// pose, and then the montage never reports that it finished.
+	WaitDelayTask = UAbilityTask_WaitDelay::WaitDelay(this, DeathMontage->GetPlayLength() + BodyLingerTime);
+	if (WaitDelayTask)
+	{
+		WaitDelayTask->OnFinish.AddDynamic(this, &UYH_GA_Death::OnBodyLingerFinished);
+		WaitDelayTask->ReadyForActivation();
+	}
 }
 
 void UYH_GA_Death::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
@@ -101,7 +112,8 @@ void UYH_GA_Death::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGa
 	
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 
-	if (AActor* A = GetAvatarActorFromActorInfo())
+	AActor* A = GetAvatarActorFromActorInfo();
+	if (A && !IsPlayerAvatar())
 	{
 		// This ability gets force-cancelled (EndAbility with bWasCancelled=true) if PIE is
 		// stopped while the death montage is still playing. At that point the world is already
@@ -117,10 +129,14 @@ void UYH_GA_Death::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGa
 
 }
 
-void UYH_GA_Death::OnMontageEnd()
+void UYH_GA_Death::OnBodyLingerFinished()
 {
-	WaitDelayTask = UAbilityTask_WaitDelay::WaitDelay(this, 10.0f);
-	EndAbility(GetCurrentAbilitySpecHandle(), GetCurrentActorInfo(), GetCurrentActivationInfo(), false, true);
-	
+	// EndAbility destroys the body.
+	EndAbility(GetCurrentAbilitySpecHandle(), GetCurrentActorInfo(), GetCurrentActivationInfo(), false, false);
 }
 
+bool UYH_GA_Death::IsPlayerAvatar() const
+{
+	const APawn* Pawn = Cast<APawn>(GetAvatarActorFromActorInfo());
+	return Pawn && Pawn->IsPlayerControlled();
+}
