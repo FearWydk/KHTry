@@ -61,7 +61,7 @@ public:
 
 	// Seconds an enemy's body stays after the death animation has played, before it is destroyed.
 	UPROPERTY(EditDefaultsOnly, Category = "Death", meta = (ClampMin = "0.0"))
-	float BodyLingerTime = 10.0f;
+	float BodyLingerTime = 3.0f;
 
 	// Player only: seconds between the end of the death animation and the start of the fade.
 	UPROPERTY(EditDefaultsOnly, Category = "Death|Player", meta = (ClampMin = "0.0"))
