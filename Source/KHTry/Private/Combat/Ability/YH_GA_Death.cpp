@@ -4,6 +4,7 @@
 #include "Combat/Ability/YH_GA_Death.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
+#include "Animation/AnimMontage.h"
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Abilities/GameplayAbility.h"
@@ -132,8 +133,9 @@ void UYH_GA_Death::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGa
 
 void UYH_GA_Death::OnBodyLingerFinished()
 {
-	// EndAbility destroys the body.
-	EndAbility(GetCurrentAbilitySpecHandle(), GetCurrentActorInfo(), GetCurrentActivationInfo(), false, false);
+	WaitDelayTask = UAbilityTask_WaitDelay::WaitDelay(this, 3.f);
+	EndAbility(GetCurrentAbilitySpecHandle(), GetCurrentActorInfo(), GetCurrentActivationInfo(), false, true);
+	
 }
 
 bool UYH_GA_Death::IsPlayerAvatar() const
