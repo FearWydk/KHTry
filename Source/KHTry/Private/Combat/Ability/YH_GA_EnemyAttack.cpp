@@ -146,7 +146,7 @@ void UYH_GA_EnemyAttack::PerformHitTrace(const FGameplayAbilityActorInfo* ActorI
 		// A dashing target avoids the swing. BP_GA_Dash must list this tag under Activation Owned Tags,
 		// so the target only has it while the dash ability is active.
 		if (TargetASC->HasMatchingGameplayTag(
-			FGameplayTag::RequestGameplayTag(FName("YH.Combat.Movement.Dash"))))
+			FGameplayTag::RequestGameplayTag(FName("YH.Movement.Dash"))))
 		{
 			SwingResult = FString::Printf(TEXT("DODGED: %s was in reach and dashing"), *HitActor->GetName());
 			SwingColor = FColor::Cyan;
