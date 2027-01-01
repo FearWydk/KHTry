@@ -6,6 +6,7 @@
 #include "Combat/YH_CombatStatics.h"
 #include "Camera/CameraShakeBase.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
@@ -14,6 +15,40 @@
 #include "NiagaraSystem.h"
 #include "Sound/SoundBase.h"
 #include "TimerManager.h"
+
+namespace
+{
+	// Which way the attacker's weapon hand moved over the last animation frame, flattened so it runs
+	// across the target as the attacker sees it. Falls back to a random diagonal if the bone is
+	// missing, barely moved, or moved straight at the target (a thrust).
+	FVector GetSwingDirection(const AActor* Attacker, FName SwingBone, const FVector& ToAttacker)
+	{
+		const ACharacter* Character = Cast<ACharacter>(Attacker);
+		const USkeletalMeshComponent* Mesh = Character ? Character->GetMesh() : nullptr;
+		const int32 BoneIndex = Mesh ? Mesh->GetBoneIndex(SwingBone) : INDEX_NONE;
+		if (BoneIndex != INDEX_NONE)
+		{
+			const TArray<FTransform>& Current = Mesh->GetComponentSpaceTransforms();
+			const TArray<FTransform>& Previous = Mesh->GetPreviousComponentTransformsArray();
+			if (Current.IsValidIndex(BoneIndex) && Previous.IsValidIndex(BoneIndex))
+			{
+				const FVector Moved = Mesh->GetComponentTransform().TransformVectorNoScale(
+					Current[BoneIndex].GetLocation() - Previous[BoneIndex].GetLocation());
+				const FVector Across = FVector::VectorPlaneProject(Moved, ToAttacker);
+
+				constexpr float MinMoveCm = 0.5f;
+				if (Across.SizeSquared() > FMath::Square(MinMoveCm))
+				{
+					return Across.GetSafeNormal();
+				}
+			}
+		}
+
+		const FVector Side = FVector::CrossProduct(FVector::UpVector, ToAttacker);
+		const float Rise = FMath::FRandRange(0.3f, 0.7f) * (FMath::RandBool() ? 1.f : -1.f);
+		return (Side + FVector::UpVector * Rise).GetSafeNormal();
+	}
+}
 
 
 
@@ -225,8 +260,11 @@ void UYH_CombatStatics::PlayHitEffects(AActor* Attacker, AActor* Target, const F
 
 	if (Effects.Spark)
 	{
+		const FRotator Rotation = Effects.bSparkFollowsSwing
+			? FRotationMatrix::MakeFromXZ(GetSwingDirection(Attacker, Effects.SwingBone, ToAttacker), ToAttacker).Rotator()
+			: ToAttacker.Rotation();
 		UNiagaraFunctionLibrary::SpawnSystemAtLocation(
-			World, Effects.Spark, Location, ToAttacker.Rotation(), FVector(Effects.SparkScale));
+			World, Effects.Spark, Location, Rotation, FVector(Effects.SparkScale));
 	}
 
 	if (Effects.Sound)

@@ -32,6 +32,15 @@ struct FYH_HitEffects
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects", meta = (ClampMin = "0.0"))
 	float SparkScale = 1.0f;
 
+	// Turns the spark so its X axis runs along the swing and its Z axis points at the attacker, for
+	// slash effects whose sparks fly along the cut. Off: the X axis points at the attacker.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects")
+	bool bSparkFollowsSwing = true;
+
+	// Bone on the attacker whose movement gives the swing's direction. Usually the hand with the weapon.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects", meta = (EditCondition = "bSparkFollowsSwing"))
+	FName SwingBone = FName("hand_r");
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects")
 	TObjectPtr<USoundBase> Sound;
 
