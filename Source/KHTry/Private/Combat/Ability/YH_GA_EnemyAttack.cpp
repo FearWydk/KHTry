@@ -13,6 +13,7 @@
 #include "Engine/Engine.h"
 #include "GameFramework/Character.h"
 #include "Combat/YH_PlayerAttributeSet.h"
+#include "Combat/YH_CombatStatics.h"
 #include "AI/YH_EnemyAIController.h"
 #include "EngineUtils.h"
 
@@ -176,6 +177,8 @@ void UYH_GA_EnemyAttack::PerformHitTrace(const FGameplayAbilityActorInfo* ActorI
 				SourceASC->ApplyGameplayEffectSpecToTarget(*SpecHandle.Data.Get(), TargetASC);
 			}
 		}
+
+		UYH_CombatStatics::ApplyHitstop(AvatarActor, HitActor, HitstopDuration);
 
 		// Only damage the first valid target hit per swing.
 		break;

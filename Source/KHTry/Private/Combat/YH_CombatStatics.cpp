@@ -4,6 +4,9 @@
 
 
 #include "Combat/YH_CombatStatics.h"
+#include "Engine/World.h"
+#include "GameFramework/Actor.h"
+#include "TimerManager.h"
 
 
 
@@ -151,4 +154,40 @@ FComboResult UYH_CombatStatics::EvaluateCombo(const TArray<FComboHistoryEntry>& 
 	return Result;
 }
 
+void UYH_CombatStatics::ApplyHitstop(AActor* Attacker, AActor* Target, float Duration)
+{
+	UWorld* World = Attacker ? Attacker->GetWorld() : nullptr;
+	if (!World || Duration <= 0.f)
+	{
+		return;
+	}
 
+	// Near zero, not zero, so nothing that divides by the frame time breaks.
+	constexpr float FrozenTimeDilation = 0.01f;
+
+	for (AActor* Actor : { Attacker, Target })
+	{
+		if (!Actor)
+		{
+			continue;
+		}
+
+		Actor->CustomTimeDilation = FrozenTimeDilation;
+
+		// World timers ignore an actor's own time dilation, so this runs after Duration real seconds.
+		// If two hitstops overlap, the first one to finish ends both.
+		TWeakObjectPtr<AActor> WeakActor = Actor;
+		FTimerHandle TimerHandle;
+		World->GetTimerManager().SetTimer(
+			TimerHandle,
+			FTimerDelegate::CreateLambda([WeakActor]()
+			{
+				if (AActor* FrozenActor = WeakActor.Get())
+				{
+					FrozenActor->CustomTimeDilation = 1.f;
+				}
+			}),
+			Duration,
+			false);
+	}
+}

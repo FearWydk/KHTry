@@ -16,6 +16,7 @@
 #include "Engine/Engine.h"
 #include "GameFramework/Character.h"
 #include "Combat/YH_PlayerAttributeSet.h"
+#include "Combat/YH_CombatStatics.h"
 
 
 
@@ -188,6 +189,8 @@ void UYH_GA_SwordAttack::PerformHitTrace(const FGameplayAbilityActorInfo* ActorI
 		);
 
 		bHitLanded = true;
+
+		UYH_CombatStatics::ApplyHitstop(AvatarActor, HitActor, HitstopDuration);
 
 		// Only damage the first valid enemy hit per swing
 		break;
