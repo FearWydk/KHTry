@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GASO_AbilityBase.h"
+#include "Combat/YH_HitEffects.h"
 #include "YH_GA_EnemyAttack.generated.h"
 
 class UAbilityTask_PlayMontageAndWait;
@@ -83,6 +84,10 @@ protected:
 	// Seconds the enemy and the player freeze when this hit lands. 0 turns hitstop off.
 	UPROPERTY(EditDefaultsOnly, Category = "Combat", meta = (ClampMin = "0.0", ClampMax = "0.5"))
 	float HitstopDuration = 0.06f;
+
+	// Camera shake, spark and sound played when this hit lands.
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	FYH_HitEffects HitEffects;
 
 	// Cached on the ability instance (InstancedPerExecution) from EnemyAttackDataMap in ActivateAbility;
 	// read by PerformHitTrace on the HitCheck notify.

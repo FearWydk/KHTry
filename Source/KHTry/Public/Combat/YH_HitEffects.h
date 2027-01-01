@@ -1,0 +1,44 @@
+// Josh Brooks Copyright 2026
+// Elemental Action RPG — The Resonance
+// What the player sees and hears when a hit lands.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Templates/SubclassOf.h"
+#include "YH_HitEffects.generated.h"
+
+class UCameraShakeBase;
+class UNiagaraSystem;
+class USoundBase;
+
+// Set per ability in Class Defaults. Anything left empty is skipped.
+USTRUCT(BlueprintType)
+struct FYH_HitEffects
+{
+	GENERATED_BODY()
+
+	// Only shakes the camera of a player who gave or took the hit.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects")
+	TSubclassOf<UCameraShakeBase> CameraShake;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects", meta = (ClampMin = "0.0"))
+	float CameraShakeScale = 1.0f;
+
+	// Use a burst that ends by itself. A looping system would never go away.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects")
+	TObjectPtr<UNiagaraSystem> Spark;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects", meta = (ClampMin = "0.0"))
+	float SparkScale = 1.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects")
+	TObjectPtr<USoundBase> Sound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects", meta = (ClampMin = "0.0"))
+	float SoundVolume = 1.0f;
+
+	// Each hit's pitch moves up or down by as much as this, so repeated hits don't sound identical.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects", meta = (ClampMin = "0.0", ClampMax = "0.5"))
+	float SoundPitchVariation = 0.05f;
+};

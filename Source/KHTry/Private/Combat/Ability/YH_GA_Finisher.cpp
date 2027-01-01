@@ -191,6 +191,7 @@ void UYH_GA_Finisher::PerformFinisherHitTrace(const FGameplayAbilityActorInfo* A
 		);
 
 		UYH_CombatStatics::ApplyHitstop(AvatarActor, HitActor, HitstopDuration);
+		UYH_CombatStatics::PlayHitEffects(AvatarActor, HitActor, HitEffects);
 
 		// Only damage the first valid enemy hit per swing
 
