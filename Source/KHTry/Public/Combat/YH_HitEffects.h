@@ -41,6 +41,11 @@ struct FYH_HitEffects
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects", meta = (EditCondition = "bSparkFollowsSwing"))
 	FName SwingBone = FName("hand_r");
 
+	// Bone on the target that the spark and sound are placed at, so they stay on the body while an
+	// animation moves it away from its capsule. Without this bone, they use the capsule at chest height.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects")
+	FName HitBone = FName("spine_03");
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit Effects")
 	TObjectPtr<USoundBase> Sound;
 

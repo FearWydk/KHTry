@@ -242,21 +242,33 @@ void UYH_CombatStatics::PlayHitEffects(AActor* Attacker, AActor* Target, const F
 		return;
 	}
 
-	FVector ToAttacker = (Attacker->GetActorLocation() - Target->GetActorLocation()).GetSafeNormal2D();
+	// Not the sweep's impact point: the sweep starts as a wide sphere around the attacker, so at close
+	// range it already overlaps the target and that point isn't on the target's body.
+	FVector Location = Target->GetActorLocation();
+	float BodyRadius = 0.f;
+	if (const ACharacter* Character = Cast<ACharacter>(Target))
+	{
+		const UCapsuleComponent* Capsule = Character->GetCapsuleComponent();
+		BodyRadius = Capsule->GetScaledCapsuleRadius();
+
+		const USkeletalMeshComponent* Mesh = Character->GetMesh();
+		if (Mesh && Mesh->GetBoneIndex(Effects.HitBone) != INDEX_NONE)
+		{
+			Location = Mesh->GetSocketLocation(Effects.HitBone);
+		}
+		else
+		{
+			Location.Z += Capsule->GetScaledCapsuleHalfHeight() * 0.3f; // About chest height.
+		}
+	}
+
+	// From the body, not the capsule, so the spark always ends up on the side the attacker hit.
+	FVector ToAttacker = (Attacker->GetActorLocation() - Location).GetSafeNormal2D();
 	if (ToAttacker.IsNearlyZero())
 	{
 		ToAttacker = -Attacker->GetActorForwardVector();
 	}
-
-	// Not the sweep's impact point: the sweep starts as a wide sphere around the attacker, so at close
-	// range it already overlaps the target and that point isn't on the target's body.
-	FVector Location = Target->GetActorLocation();
-	if (const ACharacter* Character = Cast<ACharacter>(Target))
-	{
-		const UCapsuleComponent* Capsule = Character->GetCapsuleComponent();
-		Location += ToAttacker * Capsule->GetScaledCapsuleRadius();
-		Location.Z += Capsule->GetScaledCapsuleHalfHeight() * 0.3f; // About chest height.
-	}
+	Location += ToAttacker * BodyRadius;
 
 	if (Effects.Spark)
 	{
