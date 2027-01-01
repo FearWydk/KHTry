@@ -19,8 +19,11 @@ class UAbilityTask_WaitDelay;
  * Flow:
  * 1. Activated once AttributeSet detects Health less than or equal to 0.
  * 2. Plays death montage.
- * 3. Plays fading/actor destruction.
- * 4. Ends ability — actor should be fully destoryed by end.
+ * 3. Enemies: waits for the montage length plus BodyLingerTime.
+ * 4. Ends ability, which destroys the enemy.
+ *
+ * The player is never destroyed here. Instead: controls stop, the death montage plays, the screen
+ * fades to black, and the current level reloads so the fight restarts from the beginning.
  */
 UCLASS()
 class KHTRY_API UYH_GA_Death : public UGASO_AbilityBase
@@ -56,6 +59,32 @@ public:
 
 	UPROPERTY(EditDefaultsOnly) UAnimMontage* DeathMontage;
 
+	// Seconds an enemy's body stays after the death animation has played, before it is destroyed.
+	UPROPERTY(EditDefaultsOnly, Category = "Death", meta = (ClampMin = "0.0"))
+	float BodyLingerTime = 3.0f;
+
+	// Player only: seconds between the end of the death animation and the start of the fade.
+	UPROPERTY(EditDefaultsOnly, Category = "Death|Player", meta = (ClampMin = "0.0"))
+	float DefeatHoldTime = 0.5f;
+
+	// Player only: seconds the screen takes to fade to black before the fight restarts.
+	UPROPERTY(EditDefaultsOnly, Category = "Death|Player", meta = (ClampMin = "0.0"))
+	float DefeatFadeTime = 1.0f;
+
 	UFUNCTION()
-	void OnMontageEnd();
+	void OnBodyLingerFinished();
+
+	UFUNCTION()
+	void OnDefeatHoldFinished();
+
+	UFUNCTION()
+	void OnDefeatFadeFinished();
+
+protected:
+
+	// True when this ability belongs to the player, who is never destroyed here.
+	bool IsPlayerAvatar() const;
+
+	// Stops the player's controls and abilities, and every enemy's Behavior Tree.
+	void BeginPlayerDefeat();
 };

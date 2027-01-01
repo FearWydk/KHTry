@@ -13,6 +13,8 @@
 #include "Engine/Engine.h"
 #include "GameFramework/Character.h"
 #include "Combat/YH_PlayerAttributeSet.h"
+#include "AI/YH_EnemyAIController.h"
+#include "EngineUtils.h"
 
 UYH_GA_EnemyAttack::UYH_GA_EnemyAttack()
 {
@@ -106,6 +108,23 @@ void UYH_GA_EnemyAttack::PerformHitTrace(const FGameplayAbilityActorInfo* ActorI
 	TArray<FHitResult> HitResults;
 	FCollisionQueryParams QueryParams;
 	QueryParams.AddIgnoredActor(AvatarActor);
+
+	// Leave out enemies this one doesn't fight. They are ignored in the sweep, not skipped afterwards,
+	// because the sweep stops at the first body it hits and would never reach a player behind it.
+	const APawn* AvatarPawn = Cast<APawn>(AvatarActor);
+	const AYH_EnemyAIController* EnemyController =
+		AvatarPawn ? Cast<AYH_EnemyAIController>(AvatarPawn->GetController()) : nullptr;
+	if (EnemyController)
+	{
+		for (TActorIterator<AYH_EnemyAIController> It(World); It; ++It)
+		{
+			APawn* OtherPawn = It->GetPawn();
+			if (OtherPawn && !EnemyController->CanFight(OtherPawn))
+			{
+				QueryParams.AddIgnoredActor(OtherPawn);
+			}
+		}
+	}
 
 	World->SweepMultiByChannel(
 		HitResults,
