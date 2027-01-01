@@ -6,6 +6,7 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "GameplayEffect.h"
+#include "Items/ItemInstance.h"
 
 bool UItemAction_ApplyGameplayEffect::Execute_Implementation(AActor* ItemOwner, UItemInstance* ItemInst)
 {
@@ -31,7 +32,8 @@ bool UItemAction_ApplyGameplayEffect::Execute_Implementation(AActor* ItemOwner, 
 
 	if (SetByCallerTag.IsValid())
 	{
-		SpecHandle.Data->SetSetByCallerMagnitude(SetByCallerTag, Magnitude);
+		const float* StatValue = (ItemInst && MagnitudeStat.IsValid()) ? ItemInst->StatsMap.Find(MagnitudeStat) : nullptr;
+		SpecHandle.Data->SetSetByCallerMagnitude(SetByCallerTag, StatValue ? *StatValue : Magnitude);
 	}
 
 	const FActiveGameplayEffectHandle ActiveHandle = ASC->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());

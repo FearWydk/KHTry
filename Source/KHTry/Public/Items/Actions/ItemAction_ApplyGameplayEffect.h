@@ -45,5 +45,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Effect")
 	float Magnitude = 0.0f;
 
+	// If set, and the item has this stat, the stat's value is used instead of Magnitude. The number shown
+	// on the item and the number applied then both come from the Item Def's stats.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Effect")
+	FGameplayTag MagnitudeStat;
+
 	virtual bool Execute_Implementation(AActor* ItemOwner, UItemInstance* ItemInst) override;
 };

@@ -63,14 +63,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Death", meta = (ClampMin = "0.0"))
 	float BodyLingerTime = 3.0f;
 
-	// Enemies only: the pickup left behind on death, such as a child of BP_PickUpItem. Empty means no drop.
-	UPROPERTY(EditDefaultsOnly, Category = "Death|Drop")
-	TSubclassOf<AActor> DropClass;
-
-	// Enemies only: chance of leaving the drop, from 0 (never) to 1 (always).
-	UPROPERTY(EditDefaultsOnly, Category = "Death|Drop", meta = (ClampMin = "0.0", ClampMax = "1.0"))
-	float DropChance = 1.0f;
-
 	// Player only: seconds between the end of the death animation and the start of the fade.
 	UPROPERTY(EditDefaultsOnly, Category = "Death|Player", meta = (ClampMin = "0.0"))
 	float DefeatHoldTime = 0.5f;
@@ -92,9 +84,6 @@ protected:
 
 	// True when this ability belongs to the player, who is never destroyed here.
 	bool IsPlayerAvatar() const;
-
-	// Leaves DropClass on the floor under the enemy, if DropChance allows it.
-	void SpawnDrop();
 
 	// Stops the player's controls and abilities, and every enemy's Behavior Tree.
 	void BeginPlayerDefeat();
