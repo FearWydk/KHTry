@@ -16,7 +16,7 @@
 #include "BrainComponent.h"
 #include "EngineUtils.h"
 #include "Camera/PlayerCameraManager.h"
-#include "Components/CapsuleComponent.h"
+#include "Items/Drops/YH_ItemDropComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -121,7 +121,10 @@ void UYH_GA_Death::ActivateAbility(
 		return;
 	}
 
-	SpawnDrop();
+	if (UYH_ItemDropComponent* DropComponent = AvatarActor ? AvatarActor->FindComponentByClass<UYH_ItemDropComponent>() : nullptr)
+	{
+		DropComponent->SpawnDrops();
+	}
 
 	// Timed from the start of the death, not from the montage's end: AM_Death can hold its last
 	// pose, and then the montage never reports that it finished.
@@ -159,29 +162,6 @@ void UYH_GA_Death::OnBodyLingerFinished()
 {
 	// EndAbility destroys the body. BodyLingerTime controls how long it stays.
 	EndAbility(GetCurrentAbilitySpecHandle(), GetCurrentActorInfo(), GetCurrentActivationInfo(), false, false);
-}
-
-void UYH_GA_Death::SpawnDrop()
-{
-	AActor* Avatar = GetAvatarActorFromActorInfo();
-	UWorld* World = Avatar ? Avatar->GetWorld() : nullptr;
-	if (!World || !DropClass || FMath::FRand() >= DropChance)
-	{
-		return;
-	}
-
-	// The actor's location is the middle of the capsule, so move down to the feet.
-	FVector DropLocation = Avatar->GetActorLocation();
-	if (const ACharacter* Character = Cast<ACharacter>(Avatar))
-	{
-		DropLocation.Z -= Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	}
-
-	FActorSpawnParameters SpawnParams;
-	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	const AActor* Drop = World->SpawnActor<AActor>(DropClass, DropLocation, FRotator::ZeroRotator, SpawnParams);
-
-	UE_LOG(LogTemp, Log, TEXT("EnemyDrop: %s dropped %s"), *Avatar->GetName(), *GetNameSafe(Drop));
 }
 
 void UYH_GA_Death::BeginPlayerDefeat()
