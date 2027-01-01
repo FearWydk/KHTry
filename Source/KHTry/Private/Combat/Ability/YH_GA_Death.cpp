@@ -154,9 +154,8 @@ void UYH_GA_Death::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGa
 
 void UYH_GA_Death::OnBodyLingerFinished()
 {
-	WaitDelayTask = UAbilityTask_WaitDelay::WaitDelay(this, 10.f);
-	EndAbility(GetCurrentAbilitySpecHandle(), GetCurrentActorInfo(), GetCurrentActivationInfo(), false, true);
-	
+	// EndAbility destroys the body. BodyLingerTime controls how long it stays.
+	EndAbility(GetCurrentAbilitySpecHandle(), GetCurrentActorInfo(), GetCurrentActivationInfo(), false, false);
 }
 
 void UYH_GA_Death::BeginPlayerDefeat()
