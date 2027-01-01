@@ -179,6 +179,7 @@ void UYH_GA_EnemyAttack::PerformHitTrace(const FGameplayAbilityActorInfo* ActorI
 		}
 
 		UYH_CombatStatics::ApplyHitstop(AvatarActor, HitActor, HitstopDuration);
+		UYH_CombatStatics::PlayHitEffects(AvatarActor, HitActor, HitEffects);
 
 		// Only damage the first valid target hit per swing.
 		break;

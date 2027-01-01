@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GASO_AbilityBase.h"
+#include "Combat/YH_HitEffects.h"
 #include "Combat/YH_CombatTypes.h"
 #include "Combat/YH_CombatStatics.h"
 #include "YH_GA_Finisher.generated.h"
@@ -77,4 +78,8 @@ protected:
 	// Seconds the player and the enemy freeze when this hit lands. 0 turns hitstop off.
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|Sword", meta = (ClampMin = "0.0", ClampMax = "0.5"))
 	float HitstopDuration = 0.14f;
+
+	// Camera shake, spark and sound played when this hit lands.
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Sword")
+	FYH_HitEffects HitEffects;
 };

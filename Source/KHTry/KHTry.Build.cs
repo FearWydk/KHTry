@@ -9,7 +9,7 @@ public class KHTry : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","GameplayAbilities", "GameplayTags", "GameplayTasks",
-    "GASOline", "AIModule", "NavigationSystem"  });
+    "GASOline", "AIModule", "NavigationSystem", "Niagara"  });
     
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });

@@ -9,6 +9,7 @@
 #include "CoreMinimal.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "YH_CombatTypes.h"
+#include "Combat/YH_HitEffects.h"
 #include "YH_CombatStatics.generated.h"
 
 class AActor;
@@ -40,5 +41,10 @@ public:
 	// Only these two stop: the camera control, other enemies and timers keep running. Does nothing if Duration is 0.
 	UFUNCTION(BlueprintCallable, Category = "Combat|Feel")
 	static void ApplyHitstop(AActor* Attacker, AActor* Target, float Duration);
+
+	// Plays the camera shake, spark and sound of a hit that landed. The spark and the sound are placed
+	// on the side of the target that faces the attacker.
+	UFUNCTION(BlueprintCallable, Category = "Combat|Feel")
+	static void PlayHitEffects(AActor* Attacker, AActor* Target, const FYH_HitEffects& Effects);
 
 };

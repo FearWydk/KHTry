@@ -4,8 +4,15 @@
 
 
 #include "Combat/YH_CombatStatics.h"
+#include "Camera/CameraShakeBase.h"
+#include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
-#include "GameFramework/Actor.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "Sound/SoundBase.h"
 #include "TimerManager.h"
 
 
@@ -189,5 +196,54 @@ void UYH_CombatStatics::ApplyHitstop(AActor* Attacker, AActor* Target, float Dur
 			}),
 			Duration,
 			false);
+	}
+}
+
+void UYH_CombatStatics::PlayHitEffects(AActor* Attacker, AActor* Target, const FYH_HitEffects& Effects)
+{
+	UWorld* World = Attacker ? Attacker->GetWorld() : nullptr;
+	if (!World || !Target)
+	{
+		return;
+	}
+
+	FVector ToAttacker = (Attacker->GetActorLocation() - Target->GetActorLocation()).GetSafeNormal2D();
+	if (ToAttacker.IsNearlyZero())
+	{
+		ToAttacker = -Attacker->GetActorForwardVector();
+	}
+
+	// Not the sweep's impact point: the sweep starts as a wide sphere around the attacker, so at close
+	// range it already overlaps the target and that point isn't on the target's body.
+	FVector Location = Target->GetActorLocation();
+	if (const ACharacter* Character = Cast<ACharacter>(Target))
+	{
+		const UCapsuleComponent* Capsule = Character->GetCapsuleComponent();
+		Location += ToAttacker * Capsule->GetScaledCapsuleRadius();
+		Location.Z += Capsule->GetScaledCapsuleHalfHeight() * 0.3f; // About chest height.
+	}
+
+	if (Effects.Spark)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+			World, Effects.Spark, Location, ToAttacker.Rotation(), FVector(Effects.SparkScale));
+	}
+
+	if (Effects.Sound)
+	{
+		const float Pitch = 1.f + FMath::FRandRange(-Effects.SoundPitchVariation, Effects.SoundPitchVariation);
+		UGameplayStatics::PlaySoundAtLocation(World, Effects.Sound, Location, Effects.SoundVolume, Pitch);
+	}
+
+	if (Effects.CameraShake)
+	{
+		for (const AActor* Actor : { Attacker, Target })
+		{
+			const APawn* Pawn = Cast<APawn>(Actor);
+			if (APlayerController* PlayerController = Pawn ? Pawn->GetController<APlayerController>() : nullptr)
+			{
+				PlayerController->ClientStartCameraShake(Effects.CameraShake, Effects.CameraShakeScale);
+			}
+		}
 	}
 }
