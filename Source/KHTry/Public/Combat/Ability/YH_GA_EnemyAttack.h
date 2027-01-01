@@ -80,6 +80,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	TSubclassOf<UGameplayEffect> DamageEffectClass;
 
+	// Seconds the enemy and the player freeze when this hit lands. 0 turns hitstop off.
+	UPROPERTY(EditDefaultsOnly, Category = "Combat", meta = (ClampMin = "0.0", ClampMax = "0.5"))
+	float HitstopDuration = 0.06f;
+
 	// Cached on the ability instance (InstancedPerExecution) from EnemyAttackDataMap in ActivateAbility;
 	// read by PerformHitTrace on the HitCheck notify.
 	FEnemyAttackData CurrentAttackData;

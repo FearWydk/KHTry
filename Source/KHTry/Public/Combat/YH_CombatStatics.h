@@ -11,6 +11,8 @@
 #include "YH_CombatTypes.h"
 #include "YH_CombatStatics.generated.h"
 
+class AActor;
+
 /**
  * 
  */
@@ -33,5 +35,10 @@ public:
 	// Combo history -> Finisher result. This is where the finisher recipe lives, reading the combo history and returning which finisher to trigger.
 	UFUNCTION(BlueprintCallable, Category = "Combat|Combo")
 	static FComboResult EvaluateCombo(const TArray<FComboHistoryEntry>& ComboHistory);
+
+	// Freezes the attacker and the target for a moment when a hit lands, so the hit has weight.
+	// Only these two stop: the camera control, other enemies and timers keep running. Does nothing if Duration is 0.
+	UFUNCTION(BlueprintCallable, Category = "Combat|Feel")
+	static void ApplyHitstop(AActor* Attacker, AActor* Target, float Duration);
 
 };

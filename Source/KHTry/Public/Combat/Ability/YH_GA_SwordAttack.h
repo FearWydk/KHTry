@@ -79,4 +79,8 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|Sword")
 	float DamageAmount = 20.0f;
+
+	// Seconds the player and the enemy freeze when this hit lands. 0 turns hitstop off.
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Sword", meta = (ClampMin = "0.0", ClampMax = "0.5"))
+	float HitstopDuration = 0.06f;
 };
