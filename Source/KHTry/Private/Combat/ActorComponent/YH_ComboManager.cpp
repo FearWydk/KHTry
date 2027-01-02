@@ -14,6 +14,15 @@
 #include "TimerManager.h"
 #include "Combat/ActorComponent/YH_ComboManager.h"
 
+namespace
+{
+	// BP_GA_Dash lists this under Activation Owned Tags, so the player has it while dashing.
+	FGameplayTag GetDashTag()
+	{
+		return FGameplayTag::RequestGameplayTag(FName("YH.Movement.Dash"));
+	}
+}
+
 // Sets default values for this component's properties
 UYH_ComboManager::UYH_ComboManager()
 {
@@ -53,6 +62,9 @@ void UYH_ComboManager::BeginPlay()
 			.FindOrAdd(HitMissedtag)
 			.AddUObject(this, &UYH_ComboManager::HandleHitMissed);
 	}
+
+	DashTagHandle = OwnerASC->RegisterGameplayTagEvent(GetDashTag(), EGameplayTagEventType::NewOrRemoved)
+		.AddUObject(this, &UYH_ComboManager::HandleDashTagChanged);
 }
 
 void UYH_ComboManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -68,7 +80,7 @@ void UYH_ComboManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 			D->Remove(HitMissedHandle);
 		}
 
-		
+		OwnerASC->UnregisterGameplayTagEvent(DashTagHandle, GetDashTag(), EGameplayTagEventType::NewOrRemoved);
 	}
 
 	if (UWorld* World = GetWorld())
@@ -130,6 +142,24 @@ void UYH_ComboManager::HandleHitMissed(const FGameplayEventData* Payload)
 	AdvanceCombo();
 }
 
+void UYH_ComboManager::HandleDashTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	if (NewCount <= 0 || !bAttackActive)
+	{
+		return;
+	}
+
+	// The cancelled swing will never report a hit or a miss. Without this, the next attack input
+	// would only be buffered until the safety timeout.
+	bAttackActive = false;
+	bInputBuffered = false;
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(AttackTimeoutTimer);
+	}
+	OpenComboWindow();
+}
+
 void UYH_ComboManager::AdvanceCombo()
 {
 	bAttackActive = false;
@@ -181,14 +211,19 @@ void UYH_ComboManager::AdvanceCombo()
 	}
 
 	// No follow-up buffered yet - open the window for a late press to continue the chain.
-	if (UWorld* World = GetWorld())
-	{
-		World->GetTimerManager().SetTimer(ComboWindowTimer, this, &UYH_ComboManager::OnComboWindowExpired, ComboWindow, false);
-	}
+	OpenComboWindow();
 }
 
 void UYH_ComboManager::StartAttack()
 {
+	// The dash blocks attack abilities, so a swing started now would never report back.
+	if (IsDashing())
+	{
+		bInputBuffered = false;
+		OpenComboWindow();
+		return;
+	}
+
 	bAttackActive = true;
 	bInputBuffered = false;
 	PendingAttackWeapon = GetActiveWeapon();
@@ -224,6 +259,14 @@ void UYH_ComboManager::ResetCombo()
 	OnComboCountChanged.Broadcast(0);
 }
 
+void UYH_ComboManager::OpenComboWindow()
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(ComboWindowTimer, this, &UYH_ComboManager::OnComboWindowExpired, ComboWindow, false);
+	}
+}
+
 void UYH_ComboManager::OnComboWindowExpired()
 {
 	//No follow up arrived in time.
@@ -246,6 +289,11 @@ EYH_WeaponType UYH_ComboManager::GetActiveWeapon() const
 EYH_ElementType UYH_ComboManager::GetActiveElement() const
 {
 	return WeaponComp ? WeaponComp->GetActiveElementType() : EYH_ElementType::None;
+}
+
+bool UYH_ComboManager::IsDashing() const
+{
+	return OwnerASC && OwnerASC->HasMatchingGameplayTag(GetDashTag());
 }
 
 bool UYH_ComboManager::IsFinisherActive() const

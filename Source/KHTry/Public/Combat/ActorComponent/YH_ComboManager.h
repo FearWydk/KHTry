@@ -114,16 +114,20 @@ protected:
 private:
 	void HandleHitConfirmed(const FGameplayEventData* Payload);
 	void HandleHitMissed(const FGameplayEventData* Payload);
+	// A dodge cuts the current swing short. The combo count is kept for ComboWindow seconds.
+	void HandleDashTagChanged(const FGameplayTag Tag, int32 NewCount);
 
 	void StartAttack();
 	void AdvanceCombo();
 	void ResetCombo();
+	void OpenComboWindow();
 	void OnComboWindowExpired();
 	void OnAttackTimedOut();
 
 	EYH_WeaponType GetActiveWeapon() const;
 	EYH_ElementType GetActiveElement() const;
 	bool IsFinisherActive() const;
+	bool IsDashing() const;
 
 	int32 ComboIndex = 0;
 	bool bAttackActive = false;
@@ -145,5 +149,6 @@ private:
 
 	FDelegateHandle HitConfirmedHandle;
 	FDelegateHandle HitMissedHandle;
+	FDelegateHandle DashTagHandle;
 		
 };
