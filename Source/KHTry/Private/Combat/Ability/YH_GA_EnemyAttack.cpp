@@ -6,6 +6,7 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
+#include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Abilities/GameplayAbility.h"
 #include "GameplayTagsManager.h"
 #include "DrawDebugHelpers.h"
@@ -197,6 +198,33 @@ void UYH_GA_EnemyAttack::EndAbility(const FGameplayAbilitySpecHandle Handle, con
 }
 
 void UYH_GA_EnemyAttack::OnMontageEnd()
+{
+	if (RecoveryTask)
+	{
+		return;
+	}
+
+	// The swing is over, so a late HitCheck must not land during the recovery.
+	if (WaitHitCheckTask)
+	{
+		WaitHitCheckTask->EndTask();
+	}
+
+	if (CurrentAttackData.RecoveryTime <= 0.f)
+	{
+		OnRecoveryFinished();
+		return;
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("EnemyAttack: %s recovers for %.2f s"),
+		*GetNameSafe(GetAvatarActorFromActorInfo()), CurrentAttackData.RecoveryTime);
+
+	RecoveryTask = UAbilityTask_WaitDelay::WaitDelay(this, CurrentAttackData.RecoveryTime);
+	RecoveryTask->OnFinish.AddDynamic(this, &UYH_GA_EnemyAttack::OnRecoveryFinished);
+	RecoveryTask->ReadyForActivation();
+}
+
+void UYH_GA_EnemyAttack::OnRecoveryFinished()
 {
 	EndAbility(GetCurrentAbilitySpecHandle(), GetCurrentActorInfo(), GetCurrentActivationInfo(), false, false);
 }

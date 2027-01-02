@@ -8,6 +8,7 @@
 #include "YH_GA_EnemyAttack.generated.h"
 
 class UAbilityTask_PlayMontageAndWait;
+class UAbilityTask_WaitDelay;
 class UAbilityTask_WaitGameplayEvent;
 
 USTRUCT(BlueprintType)
@@ -24,6 +25,9 @@ struct FEnemyAttackData
 	float TraceRange = 150.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	float TraceRadius = 50.0f;
+	// Seconds the enemy stands still after this attack ends, so the player can hit back.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat", meta = (ClampMin = "0.0"))
+	float RecoveryTime = 0.8f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	FGameplayTagContainer AttackTags;
 };
@@ -64,8 +68,15 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UAbilityTask_WaitGameplayEvent> WaitHitCheckTask;
 
+	// Starts the recovery. The ability stays active until it is over, and the Behavior Tree waits for that.
 	UFUNCTION()
 	void OnMontageEnd();
+
+	UFUNCTION()
+	void OnRecoveryFinished();
+
+	UPROPERTY()
+	TObjectPtr<UAbilityTask_WaitDelay> RecoveryTask;
 
 	// Listens for AnimNotify HitCheck event from Blueprint
 	UFUNCTION()
